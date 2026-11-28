@@ -120,6 +120,26 @@ class ExistingKeys(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(collect.existing_keys(Path(d) / "nope.xlsx"), set())
 
+class EvidenceOk(unittest.TestCase):
+    PAGE = "ING said:  We see EUR/USD at 1.18\nby end of the quarter. More text."
+    EV = "We see EUR/USD at 1.18 by end of the quarter."
+
+    def test_verbatim_quote_passes(self):
+        self.assertTrue(collect.evidence_ok({"evidence": self.EV, "target": 1.18}, self.PAGE)[0])
+
+    def test_invented_quote_fails(self):
+        r = {"evidence": "We see EUR/USD at 1.18 by year end.", "target": 1.18}
+        self.assertFalse(collect.evidence_ok(r, self.PAGE)[0])
+
+    def test_number_not_in_evidence_fails(self):
+        self.assertFalse(collect.evidence_ok({"evidence": self.EV, "target": 1.25}, self.PAGE)[0])
+
+    def test_comma_decimal_in_evidence(self):
+        page = "Vi ser EUR/USD paa 1,18 ved aarets slutning."
+        r = {"evidence": "Vi ser EUR/USD paa 1,18 ved aarets slutning.", "target": 1.18}
+        self.assertTrue(collect.evidence_ok(r, page)[0])
+
+
 
 if __name__ == "__main__":
     unittest.main()
