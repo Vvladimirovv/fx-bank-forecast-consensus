@@ -1167,12 +1167,13 @@ function setText(id, text){ document.getElementById(id).textContent = text; }
 // one row per (bank, horizon) — its most recent call, so the ladder shows
 // each desk's standing view rather than piling up every weekly repeat
 function latestPerBankHorizon(rows){
+  const dOf = x => x.date ? fmtDate(x.date) : (x.collected ? fmtDate(x.collected) : '');
   const latest = {};
   rows.forEach(r => {
     const key = r.bank + '|' + r.horizon;
-    const d = r.collected || r.date || '';
     const prev = latest[key];
-    if (!prev || d >= (prev.collected || prev.date || '')) latest[key] = r;
+    if (!prev || dOf(r) >= dOf(prev)) latest[key] = r;
+    if (!prev || d >= (prev.date || prev.collected || '')) latest[key] = r;
   });
   return Object.values(latest);
 }
