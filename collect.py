@@ -196,11 +196,13 @@ Return JSON only, no prose, no code fences:
 `horizon` must be one of the allowed values listed in the user message, or
 the string "other" if the text uses a period that is not on that list.
 `bias` describes the bank's view on the base currency; use "neutral" if the
-text does not say. `evidence` must be copied word for word from the text."""
+text does not say. `evidence` must be copied character for character from the text. Do not change
+pronouns, tense or word order, do not paraphrase, and do not shorten it. If you
+cannot quote the sentence exactly, return nothing for that forecast."""
 
 
 def llm_extract(bank, text, cfg, api_key, cache, url):
-    key = "x:" + hashlib.sha1((bank + url + text[:500]).encode()).hexdigest()
+    key = "x:" + hashlib.sha1((SYSTEM + bank + url + text[:500]).encode()).hexdigest()
     hit = cache.get(key)
     if hit is not None:
         return hit
@@ -286,6 +288,27 @@ def sane(row, cfg):
     row["pair"], row["target"] = pair, target
     return True, ""
 
+def norm_ws(s):
+    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+
+def evidence_ok(row, text):
+    ev = norm_ws(row.get("evidence"))
+    if not ev or ev not in norm_ws(text):
+        return False, "evidence is not a verbatim quote of the page"
+    try:
+        want = float(str(row.get("target")).replace(",", "."))
+    except ValueError:
+        return False, "target is not a number"
+    nums = set()
+    for m in re.findall(r"\d[\d.,]*\d|\d", ev):
+        for cand in (m.replace(",", "."), m.replace(",", "")):
+            try:
+                nums.add(float(cand))
+            except ValueError:
+                pass
+    if not any(abs(n - want) < 1e-9 for n in nums):
+        return False, "target number not in evidence sentence"
+    return True, ""
 
 def cross_check(rows, cfg):
     """Group identical calls, then label rather than delete."""
@@ -502,6 +525,13 @@ def main():
                 if str(r.get("bank", "")).lower()[:6] not in bank.lower():
                     if bank.lower()[:6] not in str(r.get("bank", "")).lower():
                         continue
+                ok, why = evidence_ok(r, text)
+                if not ok:
+                    print(f"    REJECTED {r.get('pair')} {r.get('target')}: {why}")
+                    print(f"      url: {h['url']}")
+                    print(f"      evidence: {r.get('evidence')}")
+                    rejected.append((h["url"], f"{r.get('pair')} {r.get('target')}: {why}"))
+                    continue
                 ok, why = sane(r, cfg)
                 if not ok:
                     rejected.append((h["url"], f"{r.get('pair')} {r.get('target')}: {why}"))
