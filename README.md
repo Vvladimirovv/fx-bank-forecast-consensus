@@ -31,6 +31,15 @@ A personal tool, two halves:
   per-pair detail view with a target ladder and a forecast-distribution
   chart. No backend beyond a one-line local file server.
 
+## Results (full run, 29 Nov 2026)
+
+22 desks searched: 8 forecasts passed validation, 51 were rejected.
+All 8 were checked by hand against the source (bank, number, horizon, pair, bias): 8/8 correct.
+Precision is high by design; coverage is the weakness. Most rejections are
+table-based pages (ING, MUFG, Nordea), where the model cannot quote a sentence
+containing the number, plus ranges ("1.10-1.15") that are not targets.
+Next step: a table-aware extraction mode.
+
 ## Stack
 
 - **`collect.py`**: Python standard library plus `requests`, `pyyaml`,
