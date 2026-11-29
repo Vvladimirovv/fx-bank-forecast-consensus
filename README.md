@@ -9,7 +9,8 @@ What makes it more than a scraper:
 
 - **Source allowlist** - nothing off the list is ever fetched.
 - **No forecast without evidence** - the model must return the verbatim
-  sentence a number came from; the model's own knowledge is forbidden.
+  sentence a number came from; the code rejects any row whose sentence is
+  not on the source page or does not contain that number.
 - **Sanity bands and cross-checks** - misread decimals and inverted quotes
   are caught; every row gets a trust status.
 - **Human in the loop** - the script only writes to a `pending` sheet; you
@@ -207,18 +208,21 @@ skip in the output.
 
 ## Where it falls short
 
+In the 29 Nov run only 8 forecasts passed validation, from a handful of desks
+out of 22, so there is no stable median yet. Coverage, not precision, is the
+open problem. 
 Goldman, Morgan Stanley and the other American bulge-bracket desks publish
 almost nothing openly; you will catch them only when a journalist quotes
 them. Expect good coverage of the European, Nordic, Canadian and Australian
 banks, thin coverage of the US ones, and thinnest of all on the commodity
-desks. Twelve to eighteen desks with a current view is a realistic steady
-state, and that is plenty for a stable median.
+desks. 
 
-The model is instructed to ignore its own knowledge and return nothing when
-a text has no number in it. That holds up well, but it is the failure mode
-to watch for: if a row's evidence sentence reads like a summary rather than
-a quote, do not trust the row.
-
+The model is instructed to ignore its own knowledge, and the code no longer
+takes its word for it: a row is kept only if the returned sentence appears
+verbatim on the source page and contains the target number. Rejected rows
+include paraphrases, numbers the model derived itself (e.g. inverted USD/CHF
+quotes) and range statements like "1.10-1.15". What it cannot catch is a
+real quote about the wrong bank or horizon, which is why review stays manual.
 The desk has no live FX price or options-implied-volatility feed. The
 target ladder and distribution charts show where banks' own targets sit
 relative to each other, not relative to spot — there is no "return
